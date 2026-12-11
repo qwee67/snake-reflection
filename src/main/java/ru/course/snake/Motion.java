@@ -5,19 +5,39 @@ import java.util.List;
 
 /** Движение центра головы в прямоугольнике и история изломов траектории. */
 final class Motion {
-    static final double WIDTH = 610, HEIGHT = 342, RADIUS = 9;
+    /** Ширина области в пикселях. */
+    static final double WIDTH = 610;
+    /** Высота области в пикселях. */
+    static final double HEIGHT = 342;
+    /** Радиус головы в пикселях. */
+    static final double RADIUS = 9;
+    /** Максимальная длина показываемого следа. */
     static final int TRAIL = 820;
+    /** Допуск при обработке оставшегося пути. */
     private static final double EPS = 1e-8;
 
     /** Положение на плоскости и длина пути от начала опыта. */
     record Mark(double x, double y, double distance) {}
 
+    /** История вершин траектории. */
     private final List<Mark> turns = new ArrayList<>();
-    private double x, y, dx, dy, distance;
+    /** Горизонтальная координата головы. */
+    private double x;
+    /** Вертикальная координата головы. */
+    private double y;
+    /** Горизонтальная компонента направления. */
+    private double dx;
+    /** Вертикальная компонента направления. */
+    private double dy;
+    /** Расстояние от начала опыта. */
+    private double distance;
+    /** Число отражений. */
     private int hits;
+    /** Текущая скорость в пикселях в секунду. */
     private int speed = 180;
 
-    /** Начинает движение из центра под данным углом в радианах. */
+    /** Начинает движение из центра под данным углом в радианах.
+     * @param angle начальное направление в радианах */
     Motion(double angle) {
         x = WIDTH / 2;
         y = HEIGHT / 2;
@@ -26,19 +46,25 @@ final class Motion {
         turns.add(head());
     }
 
-    /** Возвращает текущее положение. */
+    /** Возвращает текущее положение.
+     * @return координаты головы и пройденное расстояние */
     Mark head() { return new Mark(x, y, distance); }
 
-    /** Возвращает число событий контакта, включая угловые. */
+    /** Возвращает число событий контакта, включая угловые.
+     * @return число отражений */
     int hits() { return hits; }
 
-    /** Возвращает модуль скорости в пикселях за секунду. */
+    /** Возвращает модуль скорости в пикселях за секунду.
+     * @return скорость движения */
     int speed() { return speed; }
 
-    /** Возвращает экранный угол в градусах по часовой стрелке. */
+    /** Возвращает экранный угол в градусах по часовой стрелке.
+     * @return направление в градусах */
     double heading() { return (Math.toDegrees(Math.atan2(dy, dx)) + 360) % 360; }
 
-    /** Проверяет введённую скорость до изменения состояния модели. */
+    /** Проверяет введённую скорость до изменения состояния модели.
+     * @param text строка с целым значением скорости
+     * @throws IllegalArgumentException если значение вне диапазона или не является целым */
     void setSpeed(String text) {
         int value;
         try {
@@ -52,14 +78,20 @@ final class Motion {
         speed = value;
     }
 
-    /** Вычисляет расстояние вдоль луча до ближайшей границы данной оси. */
+    /** Вычисляет расстояние вдоль луча до ближайшей границы данной оси.
+     * @param coordinate координата по выбранной оси
+     * @param direction компонента направления
+     * @param limit размер области по выбранной оси
+     * @return расстояние до границы по направлению движения */
     private static double toWall(double coordinate, double direction, double limit) {
         if (Math.abs(direction) < 1e-14) return Double.POSITIVE_INFINITY;
         double wall = direction > 0 ? limit - RADIUS : RADIUS;
         return Math.max(0, (wall - coordinate) / direction);
     }
 
-    /** Расходует путь текущего шага, учитывая все встреченные границы. */
+    /** Расходует путь текущего шага, учитывая все встреченные границы.
+     * @param seconds длительность шага в секундах
+     * @throws IllegalArgumentException если время вне диапазона 0–60 секунд */
     void advance(double seconds) {
         if (!Double.isFinite(seconds) || seconds < 0 || seconds > 60) {
             throw new IllegalArgumentException("Шаг времени вне диапазона 0–60 секунд.");
@@ -92,7 +124,9 @@ final class Motion {
         }
     }
 
-    /** Возвращает точку на ломаной на заданном расстоянии позади головы. */
+    /** Возвращает точку на ломаной на заданном расстоянии позади головы.
+     * @param offset расстояние позади головы
+     * @return положение точки на траектории */
     Mark behind(double offset) {
         double target = Math.max(0, distance - offset);
         Mark newer = head();
@@ -109,7 +143,8 @@ final class Motion {
         return turns.get(0);
     }
 
-    /** Выбирает видимые вершины следа в порядке прохождения. */
+    /** Выбирает видимые вершины следа в порядке прохождения.
+     * @return список точек видимой части траектории */
     List<Mark> trail() {
         List<Mark> path = new ArrayList<>();
         path.add(behind(TRAIL));

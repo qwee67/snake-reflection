@@ -1,11 +1,1 @@
-.root { -fx-font-family: "Segoe UI"; -fx-font-size: 15px; -fx-background-color: #f5f8f6; }
-.label, .check-box { -fx-text-fill: #183b3b; }
-.title { -fx-font-size: 27px; -fx-font-weight: bold; }
-.status { -fx-background-color: #d7ecdf; -fx-background-radius: 20; -fx-padding: 5 15; -fx-text-fill: #175641; }
-.muted { -fx-text-fill: #48635f; -fx-font-size: 13px; }
-.feedback { -fx-font-size: 13px; }
-.metrics { -fx-font-family: Consolas; -fx-font-size: 14px; }
-.button { -fx-background-color: #dfebe5; -fx-background-radius: 5; -fx-padding: 6 10; -fx-text-fill: #173e36; -fx-cursor: hand; }
-.button:hover { -fx-background-color: #cadecf; }
-#apply { -fx-background-color: #216650; -fx-text-fill: white; }
-.text-field { -fx-background-radius: 5; }
+.root { -fx-font-size: 13px; }

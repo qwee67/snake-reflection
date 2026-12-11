@@ -14,21 +14,36 @@ import org.apache.logging.log4j.Logger;
 
 /** Окно симулятора и обработчики пользовательских команд. */
 public final class SnakeApp extends Application {
+    /** Журнал событий приложения. */
     private static final Logger LOG = LogManager.getLogger(SnakeApp.class);
+    /** Поле отрисовки модели. */
     private final Arena arena = new Arena();
+    /** Поле ввода скорости. */
     private final TextField input = new TextField("180");
-    private final Label status = new Label(), data = new Label(), message = new Label();
+    /** Статус движения. */
+    private final Label status = new Label();
+    /** Текущие показания модели. */
+    private final Label data = new Label();
+    /** Результат проверки введённой скорости. */
+    private final Label message = new Label();
+    /** Переключатель отображения следа. */
     private final CheckBox trace = new CheckBox("Показать траекторию");
+    /** Кнопка остановки и продолжения. */
     private final Button pause = new Button("Пауза");
+    /** Текущее состояние движения. */
     private Motion motion = randomMotion();
+    /** Источник кадров анимации. */
     private AnimationTimer clock;
+    /** Признак приостановленной модели. */
     private boolean paused;
+    /** Временная метка предыдущего кадра. */
     private long previous;
 
     /** Создаёт объект главного окна приложения. */
     public SnakeApp() {}
 
-    /** Выбирает равномерно распределённый угол полного оборота. */
+    /** Выбирает равномерно распределённый угол полного оборота.
+     * @return новая модель со случайным направлением */
     private static Motion randomMotion() {
         return new Motion(ThreadLocalRandom.current().nextDouble(2 * Math.PI));
     }
@@ -36,16 +51,10 @@ public final class SnakeApp extends Application {
     /** Показывает окно и запускает первый опыт.
      * @param stage главное окно JavaFX */
     @Override public void start(Stage stage) {
-        Label title = new Label("Движение змейки");
-        title.getStyleClass().add("title");
-        HBox heading = new HBox(title, spacer(), status);
-        heading.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        status.getStyleClass().add("status");
-        HBox content = new HBox(18, arena, controls());
-        Label legend = new Label("Линия — пройденный путь     •     Янтарные точки — отражения");
-        legend.getStyleClass().add("muted");
-        VBox root = new VBox(13, heading, content, legend);
-        root.setPadding(new Insets(20));
+        HBox content = new HBox(12, arena, controls());
+        Label legend = new Label("Линия — траектория; точки — места отражения.");
+        VBox root = new VBox(8, content, legend, status);
+        root.setPadding(new Insets(10));
         Scene scene = new Scene(root);
         scene.getStylesheets().add(getClass().getResource("/window.css").toExternalForm());
         stage.setTitle("Движение змейки — модель отражения");
@@ -62,14 +71,8 @@ public final class SnakeApp extends Application {
         clock.start();
     }
 
-    /** Занимает промежуток между заголовком и индикатором состояния. */
-    private Region spacer() {
-        Region region = new Region();
-        HBox.setHgrow(region, Priority.ALWAYS);
-        return region;
-    }
-
-    /** Собирает элементы управления и связывает их с действиями. */
+    /** Собирает элементы управления и связывает их с действиями.
+     * @return панель управления */
     private VBox controls() {
         input.setId("speed");
         input.setPrefColumnCount(5);
@@ -79,7 +82,6 @@ public final class SnakeApp extends Application {
         apply.setOnAction(e -> applySpeed());
         message.setWrapText(true);
         message.setMinHeight(36);
-        message.getStyleClass().add("feedback");
         trace.setSelected(true);
         trace.setOnAction(e -> refresh());
         pause.setId("pause");
@@ -87,7 +89,6 @@ public final class SnakeApp extends Application {
         Button restart = new Button("Новый запуск");
         restart.setOnAction(e -> reset());
         data.setLineSpacing(4);
-        data.getStyleClass().add("metrics");
         VBox box = new VBox(8, new Label("Скорость, пикс/с"), new HBox(8, input, apply),
                 message, trace, new Separator(), data, new Separator(),
                 new HBox(6, pause, restart));
@@ -100,11 +101,11 @@ public final class SnakeApp extends Application {
         try {
             motion.setSpeed(input.getText());
             message.setText("Установлено: " + motion.speed() + " пикс/с");
-            message.setStyle("-fx-text-fill: #126954;");
+            message.setStyle("");
             LOG.info("Скорость установлена: {}", motion.speed());
         } catch (IllegalArgumentException ex) {
             message.setText(ex.getMessage());
-            message.setStyle("-fx-text-fill: #a13420;");
+            message.setStyle("-fx-text-fill: #a00000;");
             LOG.warn("Отклонено изменение скорости: {}", ex.getMessage());
         }
         refresh();
@@ -131,7 +132,8 @@ public final class SnakeApp extends Application {
         refresh();
     }
 
-    /** Переводит интервал в секунды; при длинной задержке ограничивает один кадр. */
+    /** Переводит интервал в секунды; при длинной задержке ограничивает один кадр.
+     * @param now временная метка текущего кадра в наносекундах */
     private void tick(long now) {
         if (!paused && previous != 0) {
             double elapsed = Math.min((now - previous) / 1e9, 0.1);
